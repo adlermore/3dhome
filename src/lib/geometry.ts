@@ -60,7 +60,7 @@ export function insetPolygon(poly: Pt[], dist: number): Pt[] {
   });
 }
 
-export function planBounds(plan: Plan) {
+export function planBounds(plan: Pick<Plan, "rooms">) {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -79,7 +79,7 @@ export function planBounds(plan: Plan) {
 /* ── walls ──────────────────────────────────────────────────────────── */
 
 /** Each room paints its own half of a shared wall; the outer shell is added where nothing adjoins. */
-const T_INNER = 0.07;
+export const T_INNER = 0.07;
 const T_OUTER = 0.13;
 export const DOOR_TOP = 2.1;
 export const SILL = 0.9;
@@ -183,7 +183,7 @@ export interface WallPiece {
   owner: string | null;
 }
 
-export function buildWalls(plan: Plan, wallHeight: number): WallPiece[] {
+export function buildWalls(plan: Pick<Plan, "rooms" | "openings">, wallHeight: number): WallPiece[] {
   const H = wallHeight;
   const pieces: WallPiece[] = [];
   const framed = new Set<string>();

@@ -1,14 +1,17 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DICT, type Dict, type Lang } from "./i18n";
-import type { Plan, Room } from "./types";
+import type { Item, Plan, Room } from "./types";
 
 export type Finish = Partial<Pick<Room, "floor" | "floorColor" | "wallColor" | "name" | "type">>;
+export type ItemPatch = Partial<Pick<Item, "x" | "y" | "rot" | "color">>;
 
 interface StudioState {
   lang: Lang;
   plan: Plan | null;
+  /** The selected room, or — never both — the selected element. */
   selectedId: string | null;
+  itemId: string | null;
   hoveredId: string | null;
   view: "3d" | "top";
   /** bumped to re-run the camera move for the current view */
@@ -23,12 +26,20 @@ interface StudioState {
   planNotes: string | null;
   style: { name: string; summary: string } | null;
   dialog: null | "estimate" | "reset";
+  /** bumped when an element is tapped or added: small screens bring its inspector up */
+  inspectNonce: number;
   past: Plan[];
   future: Plan[];
 
   set: (patch: Partial<StudioState>) => void;
   setPlan: (plan: Plan | null) => void;
   select: (id: string | null) => void;
+  selectItem: (id: string | null) => void;
+  /** Adds elements as one undo step and selects the last of them. */
+  addItems: (items: Item[]) => void;
+  /** `step` names the edit for undo: edits sharing a name in quick succession are one step. */
+  updateItem: (id: string, patch: ItemPatch, step?: string) => void;
+  removeItem: (id: string) => void;
   updateRoom: (id: string, patch: Finish) => void;
   updateAll: (patch: Finish) => void;
   applyFinishes: (items: ({ id: string } & Finish)[]) => void;
@@ -42,6 +53,8 @@ const HISTORY = 60;
 let lastEdit = { key: "", at: 0 };
 
 const mapRooms = (plan: Plan, fn: (r: Room) => Room): Plan => ({ ...plan, rooms: plan.rooms.map(fn) });
+/** A selection survives undo and redo only while the thing it points at does. */
+const kept = (plan: Plan, itemId: string | null) => (plan.items.some((i) => i.id === itemId) ? itemId : null);
 
 export const useStudio = create<StudioState>()(
   persist(
@@ -63,6 +76,7 @@ export const useStudio = create<StudioState>()(
         lang: "hy",
         plan: null,
         selectedId: null,
+        itemId: null,
         hoveredId: null,
         view: "3d",
         viewNonce: 0,
@@ -75,6 +89,7 @@ export const useStudio = create<StudioState>()(
         planNotes: null,
         style: null,
         dialog: null,
+        inspectNonce: 0,
         past: [],
         future: [],
 
@@ -84,6 +99,7 @@ export const useStudio = create<StudioState>()(
           set({
             plan,
             selectedId: null,
+            itemId: null,
             hoveredId: null,
             view: "3d",
             past: [],
@@ -91,7 +107,22 @@ export const useStudio = create<StudioState>()(
             style: null,
           });
         },
-        select: (selectedId) => set({ selectedId }),
+        select: (selectedId) => set({ selectedId, itemId: null }),
+        selectItem: (itemId) => set(itemId ? { itemId, selectedId: null } : { itemId }),
+        addItems: (items) => {
+          if (items.length === 0) return;
+          edit(`add:${items[0].id}`, (plan) => ({ ...plan, items: [...plan.items, ...items] }));
+          set((s) => ({ itemId: items[items.length - 1].id, selectedId: null, inspectNonce: s.inspectNonce + 1 }));
+        },
+        updateItem: (id, patch, step = Object.keys(patch).sort().join()) =>
+          edit(`item:${id}:${step}`, (plan) => ({
+            ...plan,
+            items: plan.items.map((i) => (i.id === id ? { ...i, ...patch } : i)),
+          })),
+        removeItem: (id) => {
+          edit(`remove:${id}`, (plan) => ({ ...plan, items: plan.items.filter((i) => i.id !== id) }));
+          set((s) => (s.itemId === id ? { itemId: null } : s));
+        },
         updateRoom: (id, patch) =>
           edit(`${id}:${Object.keys(patch).sort().join()}`, (plan) =>
             mapRooms(plan, (r) => (r.id === id ? { ...r, ...patch } : r)),
@@ -110,8 +141,10 @@ export const useStudio = create<StudioState>()(
           set((s) => {
             if (!s.plan || s.past.length === 0) return s;
             lastEdit = { key: "", at: 0 };
+            const plan = s.past[s.past.length - 1];
             return {
-              plan: s.past[s.past.length - 1],
+              plan,
+              itemId: kept(plan, s.itemId),
               past: s.past.slice(0, -1),
               future: [s.plan, ...s.future],
             };
@@ -120,8 +153,10 @@ export const useStudio = create<StudioState>()(
           set((s) => {
             if (!s.plan || s.future.length === 0) return s;
             lastEdit = { key: "", at: 0 };
+            const plan = s.future[0];
             return {
-              plan: s.future[0],
+              plan,
+              itemId: kept(plan, s.itemId),
               past: [...s.past, s.plan],
               future: s.future.slice(1),
             };
@@ -130,6 +165,13 @@ export const useStudio = create<StudioState>()(
     },
     {
       name: "remont-3d-studio",
+      // v1: plans carry the elements standing in their rooms
+      version: 1,
+      migrate: (saved) => {
+        const state = saved as { plan?: (Omit<Plan, "items"> & { items?: Item[] }) | null } | null;
+        if (state?.plan && !Array.isArray(state.plan.items)) state.plan.items = [];
+        return state as never;
+      },
       partialize: (s) => ({
         lang: s.lang,
         plan: s.plan,

@@ -4,7 +4,7 @@ import { PanelLeft, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { openDemo } from "@/lib/actions";
+import { duplicateItem, openDemo, removeItem, rotateItem } from "@/lib/actions";
 import { useStudio, useT } from "@/lib/store";
 import { StudioDialogs } from "./dialogs";
 import { Inspector } from "./inspector";
@@ -33,6 +33,9 @@ function useShortcuts() {
         } else if (e.code === "KeyY") {
           e.preventDefault();
           s.redo();
+        } else if (e.code === "KeyD" && s.itemId) {
+          e.preventDefault();
+          duplicateItem();
         }
         return;
       }
@@ -56,6 +59,17 @@ function useShortcuts() {
           break;
         case "KeyF":
           s.set({ viewNonce: s.viewNonce + 1 });
+          break;
+        // the selected element
+        case "KeyQ":
+          rotateItem(1);
+          break;
+        case "KeyE":
+          rotateItem(-1);
+          break;
+        case "Delete":
+        case "Backspace":
+          removeItem();
           break;
         case "Escape":
           s.select(null);
@@ -88,11 +102,14 @@ export default function Studio() {
     if (!useStudio.getState().plan && q.has("demo")) openDemo();
   }, []);
 
-  // On small screens the panels are sheets: picking a room brings its finishes up.
+  // On small screens the panels are sheets: picking a room brings its finishes up,
+  // and so does tapping or adding an element — but not merely dragging one about.
   useEffect(
     () =>
       useStudio.subscribe((s, prev) => {
-        if (s.selectedId && s.selectedId !== prev.selectedId && !isDesktop()) {
+        const room = s.selectedId && s.selectedId !== prev.selectedId;
+        const item = s.itemId && s.inspectNonce !== prev.inspectNonce;
+        if ((room || item) && !isDesktop()) {
           setLeftOpen(false);
           setRightOpen(true);
         }

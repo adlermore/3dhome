@@ -66,5 +66,6 @@ export function normalizePlan(raw: RawPlan, lang: Lang): Plan {
     rooms,
     openings,
     ceilingHeight: h && h >= 2.2 && h <= 4.5 ? h : 2.7,
+    items: [],
   };
 }

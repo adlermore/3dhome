@@ -1,19 +1,35 @@
 "use client";
 
-import { Calculator, Check, CopyCheck, ExternalLink, Layers, MousePointerClick, PaintRoller, X } from "lucide-react";
+import {
+  Calculator,
+  Check,
+  Copy,
+  CopyCheck,
+  ExternalLink,
+  Layers,
+  MousePointerClick,
+  PaintRoller,
+  RotateCcw,
+  RotateCw,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { applyToAll } from "@/lib/actions";
+import { applyToAll, duplicateItem, removeItem, rotateItem } from "@/lib/actions";
+import { getElementThumb } from "@/lib/element-mesh";
+import { DEPTS, ELEMENT_GROUPS, ELEMENTS } from "@/lib/elements";
 import { estimate, FLOOR_RESERVE, paintLitres, roomMetrics } from "@/lib/estimate";
-import { CATALOG_URL, num } from "@/lib/i18n";
+import { CATALOG_URL, deptUrl, dims, num } from "@/lib/i18n";
 import { FLOORS, PAINTS, ROOM_TYPE_LABEL } from "@/lib/materials";
+import { roomAt } from "@/lib/placement";
 import { useStudio, useT } from "@/lib/store";
 import { getFloorPreview } from "@/lib/textures";
-import { FLOOR_IDS, ROOM_TYPES, type Plan, type Room, type RoomType } from "@/lib/types";
+import { FLOOR_IDS, ROOM_TYPES, type Item, type Plan, type Room, type RoomType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ColorField } from "./color-field";
 import { FieldLabel, Tip } from "./shared";
@@ -256,6 +272,117 @@ function RoomInspector({ room, plan }: { room: Room; plan: Plan }) {
   );
 }
 
+const mod = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform) ? "⌘" : "Ctrl";
+
+/** An element standing in a room: what it is, its colour, and the things to do with it. */
+function ItemInspector({ item, plan }: { item: Item; plan: Plan }) {
+  const t = useT();
+  const lang = useStudio((s) => s.lang);
+  const updateItem = useStudio((s) => s.updateItem);
+  const selectItem = useStudio((s) => s.selectItem);
+  const def = ELEMENTS[item.kind];
+  const color = item.color ?? def.color;
+  const room = roomAt(plan, item);
+  const group = ELEMENT_GROUPS.find((g) => g.id === def.group);
+  const thumb = getElementThumb(item.kind);
+
+  return (
+    <>
+      <div className="flex items-start gap-3 border-b p-3">
+        <span className="size-11 shrink-0 overflow-hidden rounded-lg border border-foreground/10 bg-muted">
+          {thumb && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumb} alt="" className="size-full object-contain p-0.5" />
+          )}
+        </span>
+        <div className="min-w-0 flex-1 py-0.5">
+          <h2 className="truncate text-sm font-semibold">{def.label[lang]}</h2>
+          <p className="truncate text-xs text-muted-foreground">{group?.label[lang]}</p>
+        </div>
+        <Tip label={t.deselect} kbd="Esc" side="left">
+          <Button variant="ghost" size="icon-sm" aria-label={t.deselect} onClick={() => selectItem(null)}>
+            <X />
+          </Button>
+        </Tip>
+      </div>
+
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="space-y-5 p-4">
+          <div className="grid grid-cols-2 gap-2">
+            <Stat value={`${dims(def.w, def.d, def.h)} ${t.cm}`} label={t.size} />
+            <Stat value={room?.name ?? "—"} label={t.itemsRoom} />
+          </div>
+
+          <section>
+            <FieldLabel>{t.color}</FieldLabel>
+            <div className="flex items-center gap-2">
+              {def.tints.map((c) => (
+                <Swatch
+                  key={c}
+                  color={c}
+                  label={c.toUpperCase()}
+                  active={same(c, color)}
+                  onClick={() => updateItem(item.id, { color: c })}
+                  className="size-6"
+                />
+              ))}
+              <div className="flex-1" />
+              <ColorField label={t.custom} value={color} onChange={(hex) => updateItem(item.id, { color: hex })} />
+            </div>
+          </section>
+
+          <section className="grid grid-cols-2 gap-2">
+            <Tip label={t.rotateLeft} kbd="Q">
+              <Button variant="outline" aria-label={t.rotateLeft} onClick={() => rotateItem(1)}>
+                <RotateCcw />
+                45°
+              </Button>
+            </Tip>
+            <Tip label={t.rotateRight} kbd="E">
+              <Button variant="outline" aria-label={t.rotateRight} onClick={() => rotateItem(-1)}>
+                <RotateCw />
+                45°
+              </Button>
+            </Tip>
+            <Tip label={t.duplicate} kbd={`${mod} D`}>
+              <Button variant="outline" onClick={duplicateItem}>
+                <Copy />
+                <span className="truncate">{t.duplicate}</span>
+              </Button>
+            </Tip>
+            <Tip label={t.remove} kbd="Del">
+              <Button variant="outline" onClick={removeItem}>
+                <Trash2 />
+                <span className="truncate">{t.remove}</span>
+              </Button>
+            </Tip>
+          </section>
+
+          {/* Where this is sold: the catalogue department it belongs to. */}
+          <div className="rounded-lg border bg-muted/50 p-3">
+            <div className="text-xs text-muted-foreground">{t.onSite}</div>
+            <div className="mt-0.5 text-sm font-semibold">{DEPTS[def.dept][lang]}</div>
+            <a
+              href={deptUrl(def.dept, lang)}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1.5 inline-flex items-center gap-1 rounded-sm text-xs font-medium text-brand outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t.catalog}
+              <ExternalLink className="size-3" />
+            </a>
+          </div>
+
+          <p className="flex gap-2 text-xs/relaxed text-muted-foreground">
+            <MousePointerClick className="mt-0.5 size-3.5 shrink-0" />
+            {t.itemTip}
+          </p>
+        </div>
+      </ScrollArea>
+    </>
+  );
+}
+
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="min-w-0 rounded-lg border bg-card px-2.5 py-2">
@@ -332,6 +459,29 @@ function ProjectOverview({ plan }: { plan: Plan }) {
             </ul>
           </section>
 
+          {est.items.length > 0 && (
+            <section>
+              <FieldLabel>{t.furnishing}</FieldLabel>
+              <ul className="space-y-2">
+                {est.items.map((line) => (
+                  <li key={line.kind} className="flex items-center gap-2.5">
+                    <span className="size-8 shrink-0 overflow-hidden rounded-md border border-foreground/10 bg-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={getElementThumb(line.kind) || undefined} alt="" className="size-full object-contain" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm">{ELEMENTS[line.kind].label[lang]}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{line.rooms.join(", ")}</span>
+                    </span>
+                    <span className="text-sm font-medium tabular-nums">
+                      {line.count} {t.pcs}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <Button variant="outline" className="w-full" onClick={() => set({ dialog: "estimate" })}>
             <Calculator />
             {t.details}
@@ -345,7 +495,10 @@ function ProjectOverview({ plan }: { plan: Plan }) {
 export function Inspector() {
   const plan = useStudio((s) => s.plan);
   const selectedId = useStudio((s) => s.selectedId);
+  const itemId = useStudio((s) => s.itemId);
   if (!plan) return null;
+  const item = plan.items.find((i) => i.id === itemId);
+  if (item) return <ItemInspector item={item} plan={plan} />;
   const room = plan.rooms.find((r) => r.id === selectedId);
   return room ? <RoomInspector room={room} plan={plan} /> : <ProjectOverview plan={plan} />;
 }

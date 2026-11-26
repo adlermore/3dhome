@@ -25,7 +25,7 @@ const hy = {
   // onboarding
   obTitle: "Նոր նախագիծ",
   obSub:
-    "Վերբեռնեք բնակարանի հատակագիծը, և AI-ն մոտ մեկ րոպեում կկառուցի 3D մոդել, որում կարող եք ընտրել հատակն ու պատերի գույները։",
+    "Վերբեռնեք բնակարանի հատակագիծը, և AI-ն մոտ մեկ րոպեում կկառուցի 3D մոդել, որում կարող եք ընտրել հատակն ու պատերի գույները և տեղադրել կահույք ու տեխնիկա։",
   dropTitle: "Քաշեք հատակագծի նկարն այստեղ",
   dropHint: "JPG, PNG կամ WebP՝ լուսանկար, սկան կամ գծագիր",
   chooseFile: "Ընտրել ֆայլ",
@@ -43,6 +43,7 @@ const hy = {
 
   // left panel
   tabRooms: "Սենյակներ",
+  tabItems: "Տարրեր",
   tabStyle: "Ոճ",
   tabPlan: "Հատակագիծ",
   total: "Ընդամենը",
@@ -62,6 +63,27 @@ const hy = {
   planReady: "3D մոդելը պատրաստ է",
   canceled: "Վերլուծությունը չեղարկվել է",
 
+  // elements
+  itemsHint: "Սեղմեք տարրի վրա՝ այն սենյակում դնելու համար, ապա քաշեք 3D տեսքում ճիշտ տեղը։",
+  itemsRoom: "Սենյակ",
+  itemsRoomAuto: "Ըստ տարրի տեսակի",
+  furnish: "Ավտոմատ կահավորում",
+  furnished: "Սենյակները կահավորված են",
+  furnishedCount: "Ավելացված տարրեր՝",
+  furnishNone: "Ավտոմատ կահավորումը գործում է միայն դատարկ սենյակներում",
+  furnishing: "Կահույք և տեխնիկա",
+  itemsEmpty: "Տարրեր դեռ չկան",
+  size: "Չափեր",
+  cm: "սմ",
+  pcs: "հատ",
+  rotateLeft: "Պտտել ձախ",
+  rotateRight: "Պտտել աջ",
+  duplicate: "Պատճենել",
+  remove: "Հեռացնել",
+  removed: "Հեռացված է",
+  itemTip: "Քաշեք տարրը 3D տեսքում՝ այն տեղափոխելու համար։ Պատի մոտ այն ինքն է շրջվում մեջքով դեպի պատը։",
+  onSite: "Remont.am-ում",
+
   // viewport
   view3d: "3D տեսք",
   viewTop: "Տեսք վերևից",
@@ -79,6 +101,10 @@ const hy = {
   mouseRight: "Աջ կոճակ",
   mouseWheel: "Անիվ",
   deselect: "Հանել ընտրությունը",
+  helpMove: "Տեղափոխել տարրը",
+  mouseDrag: "Քաշել",
+  helpRotateItem: "Պտտել տարրը",
+  helpRemoveItem: "Հեռացնել տարրը",
 
   // inspector
   project: "Նախագիծ",
@@ -150,7 +176,7 @@ const ru: typeof hy = {
 
   obTitle: "Новый проект",
   obSub:
-    "Загрузите план квартиры — AI примерно за минуту соберёт 3D-модель, в которой можно подобрать полы и цвета стен.",
+    "Загрузите план квартиры — AI примерно за минуту соберёт 3D-модель, в которой можно подобрать полы и цвета стен, расставить мебель и технику.",
   dropTitle: "Перетащите сюда изображение плана",
   dropHint: "JPG, PNG или WebP — фото, скан или чертёж",
   chooseFile: "Выбрать файл",
@@ -167,6 +193,7 @@ const ru: typeof hy = {
   tip3: "Один этаж на одном изображении",
 
   tabRooms: "Комнаты",
+  tabItems: "Элементы",
   tabStyle: "Стиль",
   tabPlan: "План",
   total: "Всего",
@@ -186,6 +213,26 @@ const ru: typeof hy = {
   planReady: "3D-модель готова",
   canceled: "Анализ отменён",
 
+  itemsHint: "Нажмите на элемент, чтобы поставить его в комнату, затем перетащите на место прямо в 3D.",
+  itemsRoom: "Комната",
+  itemsRoomAuto: "По типу элемента",
+  furnish: "Обставить автоматически",
+  furnished: "Комнаты обставлены",
+  furnishedCount: "Добавлено элементов:",
+  furnishNone: "Авторасстановка работает только в пустых комнатах",
+  furnishing: "Мебель и техника",
+  itemsEmpty: "Элементов пока нет",
+  size: "Размеры",
+  cm: "см",
+  pcs: "шт.",
+  rotateLeft: "Повернуть влево",
+  rotateRight: "Повернуть вправо",
+  duplicate: "Дублировать",
+  remove: "Удалить",
+  removed: "Удалено",
+  itemTip: "Перетаскивайте элемент в 3D, чтобы передвинуть его. У стены он сам встаёт к ней спиной.",
+  onSite: "На Remont.am",
+
   view3d: "3D-вид",
   viewTop: "Вид сверху",
   view3dShort: "3D",
@@ -202,6 +249,10 @@ const ru: typeof hy = {
   mouseRight: "Правая кнопка",
   mouseWheel: "Колесо",
   deselect: "Снять выделение",
+  helpMove: "Двигать элемент",
+  mouseDrag: "Перетащить",
+  helpRotateItem: "Повернуть элемент",
+  helpRemoveItem: "Удалить элемент",
 
   project: "Проект",
   area: "Площадь",
@@ -262,7 +313,13 @@ export function roomsCount(n: number, lang: Lang): string {
   return `${n} ${word}`;
 }
 
-export const CATALOG_URL ="https://remont.am/catalog?section=finishing";
+const SITE = "https://remont.am";
+export const CATALOG_URL = `${SITE}/catalog?section=finishing`;
+/** A catalogue department on Remont.am in the studio's language; Armenian is the site's default, Russian lives under /ru. */
+export const deptUrl = (dept: string, lang: Lang) => `${SITE}${lang === "ru" ? "/ru" : ""}/catalog?dept=${dept}`;
+
+/** "60 × 65 × 185" — width, depth and height in centimetres. */
+export const dims = (w: number, d: number, h: number) => [w, d, h].map((v) => Math.round(v * 100)).join(" × ");
 
 export const SERVER_ERRORS = {
   hy: {

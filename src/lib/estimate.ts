@@ -1,5 +1,6 @@
 import { DOOR_TOP, polygonArea, roomEdges, SILL, WINDOW_TOP } from "./geometry";
-import type { FloorMaterialId, Plan, Room } from "./types";
+import { roomAt } from "./placement";
+import { ELEMENT_IDS, type ElementId, type FloorMaterialId, type Plan, type Room } from "./types";
 
 /** Flooring is bought with 10% extra for cuts and waste. */
 export const FLOOR_RESERVE = 1.1;
@@ -51,9 +52,16 @@ export interface PaintLine {
   area: number;
   litres: number;
 }
+export interface ItemLine {
+  kind: ElementId;
+  rooms: string[];
+  count: number;
+}
 export interface Estimate {
   floors: FloorLine[];
   paints: PaintLine[];
+  /** Furniture, appliances and fixtures, one line per kind, in catalogue order. */
+  items: ItemLine[];
   baseboard: number;
   floorArea: number;
   wallArea: number;
@@ -86,12 +94,22 @@ export function estimate(plan: Plan): Estimate {
     paints.set(pk, p);
   }
 
+  const items = new Map<ElementId, ItemLine>();
+  for (const item of plan.items) {
+    const line = items.get(item.kind) ?? { kind: item.kind, rooms: [], count: 0 };
+    line.count++;
+    const room = roomAt(plan, item)?.name;
+    if (room && !line.rooms.includes(room)) line.rooms.push(room);
+    items.set(item.kind, line);
+  }
+
   for (const f of floors.values()) f.qty = f.area * FLOOR_RESERVE;
   for (const p of paints.values()) p.litres = paintLitres(p.area);
 
   return {
     floors: [...floors.values()].sort((a, b) => b.area - a.area),
     paints: [...paints.values()].sort((a, b) => b.area - a.area),
+    items: ELEMENT_IDS.flatMap((kind) => items.get(kind) ?? []),
     baseboard,
     floorArea,
     wallArea,

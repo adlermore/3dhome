@@ -17,8 +17,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { newProject } from "@/lib/actions";
+import { getElementThumb } from "@/lib/element-mesh";
+import { DEPTS, ELEMENTS } from "@/lib/elements";
 import { estimate } from "@/lib/estimate";
-import { CATALOG_URL, num } from "@/lib/i18n";
+import { CATALOG_URL, deptUrl, num } from "@/lib/i18n";
 import { FLOORS, PAINTS } from "@/lib/materials";
 import { useStudio, useT } from "@/lib/store";
 import { getFloorPreview } from "@/lib/textures";
@@ -120,6 +122,46 @@ function EstimateTables({ plan }: { plan: Plan }) {
             {Math.ceil(est.baseboard)} {t.m}
           </TableCell>
         </TableRow>
+
+        {est.items.length > 0 && (
+          <TableRow className="bg-muted/50 hover:bg-muted/50">
+            <TableCell colSpan={4} className="py-1.5 text-xs font-medium">
+              {t.furnishing}
+            </TableCell>
+          </TableRow>
+        )}
+        {est.items.map((line) => {
+          const def = ELEMENTS[line.kind];
+          return (
+            <TableRow key={line.kind}>
+              <TableCell>
+                <span className="flex items-center gap-2.5">
+                  <span className="size-7 shrink-0 overflow-hidden rounded-md border border-foreground/10 bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={getElementThumb(line.kind) || undefined} alt="" className="size-full object-contain" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{def.label[lang]}</span>
+                    <a
+                      href={deptUrl(def.dept, lang)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block truncate rounded-sm text-[11px] text-brand outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {DEPTS[def.dept][lang]}
+                    </a>
+                  </span>
+                </span>
+              </TableCell>
+              <TableCell className={roomsCell} colSpan={2}>
+                {line.rooms.join(", ")}
+              </TableCell>
+              <TableCell className={qty}>
+                {line.count} {t.pcs}
+              </TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );

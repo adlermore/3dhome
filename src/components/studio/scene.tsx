@@ -13,6 +13,7 @@ import { FLOORS } from "@/lib/materials";
 import { useStudio, useT } from "@/lib/store";
 import { floorKey, getFloorTexture, pruneFloorTextures } from "@/lib/textures";
 import type { Plan, Room } from "@/lib/types";
+import { Items } from "./items";
 
 /** Scene colours that follow the UI theme (the WebGL canvas can't read CSS variables). */
 interface Look {
@@ -122,7 +123,9 @@ function Walls({
   cap: string;
   selectedId: string | null;
 }) {
-  const pieces = useMemo(() => buildWalls(plan, height), [plan, height]);
+  // Keyed on the rooms and openings, not the plan: moving furniture doesn't rebuild the walls.
+  const { rooms, openings } = plan;
+  const pieces = useMemo(() => buildWalls({ rooms, openings }, height), [rooms, openings, height]);
 
   const colors = useMemo(
     () => [...new Set(pieces.filter((p) => p.kind === "wall").map((p) => p.color))].sort().join(","),
@@ -466,6 +469,7 @@ export default function Scene({ plan }: { plan: Plan }) {
           />
         ))}
         <Walls plan={plan} height={height} cap={look.cap} selectedId={selectedId} />
+        <Items plan={plan} ox={cx} oy={cz} />
         {labels &&
           plan.rooms.map((room) => (
             <Label key={room.id} room={room} active={room.id === selectedId} look={look} fonts={fonts} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FilePlus2, ImageUp, Plus, RefreshCw, ScanLine, Sparkles, X } from "lucide-react";
+import { Check, ExternalLink, FilePlus2, ImageUp, Plus, RefreshCw, ScanLine, Sparkles, WandSparkles, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -8,17 +8,28 @@ import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addRefFiles, analyzePlan, analyzeStyle, applyPreset, pickPlanFile } from "@/lib/actions";
+import {
+  addElement,
+  addRefFiles,
+  analyzePlan,
+  analyzeStyle,
+  applyPreset,
+  furnishRooms,
+  pickPlanFile,
+} from "@/lib/actions";
+import { getElementThumb } from "@/lib/element-mesh";
+import { DEPTS, ELEMENT_GROUPS, ELEMENTS, type ElementDef } from "@/lib/elements";
 import { polygonArea } from "@/lib/geometry";
-import { num } from "@/lib/i18n";
+import { deptUrl, dims, num } from "@/lib/i18n";
 import { FLOORS, PAINTS } from "@/lib/materials";
+import { roomAt } from "@/lib/placement";
 import { presetFinish, PRESETS, type Preset } from "@/lib/presets";
 import { useStudio, useT } from "@/lib/store";
 import { getFloorPreview } from "@/lib/textures";
-import type { Plan } from "@/lib/types";
+import { ELEMENT_IDS, type Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AnalyzeProgress } from "./onboarding";
-import { FieldLabel, PlanSvg } from "./shared";
+import { FieldLabel, PlanSvg, Tip } from "./shared";
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -84,6 +95,93 @@ function RoomsTab({ plan }: { plan: Plan }) {
         </span>
       </div>
     </>
+  );
+}
+
+/** An element in the library: its picture and name; a click stands it in a room. */
+function ElementCard({ def }: { def: ElementDef }) {
+  const t = useT();
+  const lang = useStudio((s) => s.lang);
+  const thumb = getElementThumb(def.id);
+  const name = def.label[lang];
+  return (
+    <Tip label={`${name} · ${dims(def.w, def.d, def.h)} ${t.cm}`}>
+      <button
+        type="button"
+        onClick={() => addElement(def.id)}
+        className="group flex min-w-0 flex-col gap-1.5 text-left outline-none"
+      >
+        <span className="relative block aspect-square w-full overflow-hidden rounded-lg border border-foreground/10 bg-muted transition-shadow group-hover:ring-2 group-hover:ring-ring/40 group-focus-visible:ring-3 group-focus-visible:ring-ring/50 group-active:bg-secondary">
+          {thumb && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumb} alt="" draggable={false} className="size-full object-contain p-1" />
+          )}
+          <span className="absolute right-1 bottom-1 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <Plus className="size-3" />
+          </span>
+        </span>
+        <span className="line-clamp-2 min-h-[2.5em] text-[11px]/[1.25] [overflow-wrap:anywhere] text-muted-foreground group-hover:text-foreground">
+          {name}
+        </span>
+      </button>
+    </Tip>
+  );
+}
+
+const GROUPED = ELEMENT_GROUPS.map((g) => ({
+  ...g,
+  defs: ELEMENT_IDS.map((id) => ELEMENTS[id]).filter((d) => d.group === g.id),
+}));
+
+/** The library of furniture, appliances and fixtures, grouped like Remont.am's catalogue. */
+function ItemsTab({ plan }: { plan: Plan }) {
+  const t = useT();
+  const lang = useStudio((s) => s.lang);
+  const selectedId = useStudio((s) => s.selectedId);
+  const itemId = useStudio((s) => s.itemId);
+  const item = plan.items.find((i) => i.id === itemId);
+  const room = plan.rooms.find((r) => r.id === selectedId) ?? (item && roomAt(plan, item));
+
+  return (
+    <ScrollArea className="min-h-0 flex-1">
+      <div className="space-y-5 p-4">
+        <section>
+          <p className="text-xs/relaxed text-muted-foreground">{t.itemsHint}</p>
+          <div className="mt-3 flex items-baseline justify-between gap-3 rounded-lg border bg-muted/50 px-3 py-2 text-xs">
+            <span className="shrink-0 text-muted-foreground">{t.itemsRoom}</span>
+            <span className="truncate font-medium">{room?.name ?? t.itemsRoomAuto}</span>
+          </div>
+          <Button variant="outline" className="mt-2 w-full" onClick={furnishRooms}>
+            <WandSparkles />
+            {t.furnish}
+          </Button>
+        </section>
+
+        {GROUPED.map((g) => (
+          <section key={g.id}>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-medium text-muted-foreground">{g.label[lang]}</span>
+              <Tip label={`${t.catalog}: ${DEPTS[g.dept][lang]}`} side="left">
+                <a
+                  href={deptUrl(g.dept, lang)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${t.catalog}: ${DEPTS[g.dept][lang]}`}
+                  className="flex size-5 shrink-0 items-center justify-center rounded-sm text-brand outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <ExternalLink className="size-3" />
+                </a>
+              </Tip>
+            </div>
+            <div className="grid grid-cols-3 gap-x-2 gap-y-3">
+              {g.defs.map((def) => (
+                <ElementCard key={def.id} def={def} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </ScrollArea>
   );
 }
 
@@ -302,6 +400,9 @@ function PlanTab({ plan }: { plan: Plan }) {
   );
 }
 
+// Four tabs in 300 px: the Armenian labels are long, so they sit a little tighter than the default.
+const tabClass = "flex-auto px-1 text-[13px]";
+
 export function LeftPanel() {
   const t = useT();
   const plan = useStudio((s) => s.plan);
@@ -313,19 +414,25 @@ export function LeftPanel() {
       <div className="border-b p-2">
         {/* Text only, sized by content: the Armenian labels are long and uneven. */}
         <TabsList className="w-full">
-          <TabsTrigger value="rooms" className="flex-auto">
+          <TabsTrigger value="rooms" className={tabClass}>
             {t.tabRooms}
           </TabsTrigger>
-          <TabsTrigger value="style" className="flex-auto">
+          <TabsTrigger value="items" className={tabClass}>
+            {t.tabItems}
+          </TabsTrigger>
+          <TabsTrigger value="style" className={tabClass}>
             {t.tabStyle}
           </TabsTrigger>
-          <TabsTrigger value="plan" className="flex-auto">
+          <TabsTrigger value="plan" className={tabClass}>
             {t.tabPlan}
           </TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="rooms" className="flex min-h-0 flex-col">
         <RoomsTab plan={plan} />
+      </TabsContent>
+      <TabsContent value="items" className="flex min-h-0 flex-col">
+        <ItemsTab plan={plan} />
       </TabsContent>
       <TabsContent value="style" className="flex min-h-0 flex-col">
         <StyleTab plan={plan} />

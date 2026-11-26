@@ -10,7 +10,8 @@ const sansHy = Noto_Sans_Armenian({ variable: "--font-sans-armenian", subsets: [
 
 export const metadata: Metadata = {
   title: "Remont.am — 3D ստուդիա",
-  description: "Վերբեռնեք բնակարանի հատակագիծը, ստացեք 3D մոդել և ընտրեք հատակն ու պատերի գույները։",
+  description:
+    "Վերբեռնեք բնակարանի հատակագիծը, ստացեք 3D մոդել, ընտրեք հատակն ու պատերի գույները և տեղադրեք կահույք ու տեխնիկա։",
 };
 
 export const viewport: Viewport = {

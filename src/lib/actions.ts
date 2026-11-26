@@ -1,10 +1,12 @@
 import { toast } from "sonner";
 import { demoPlan } from "./demo-plan";
+import { ELEMENTS } from "./elements";
 import { polygonArea } from "./geometry";
 import { DICT } from "./i18n";
+import { autoPlace, duplicatePose, furnish, roomAt, targetRoom } from "./placement";
 import { presetFinish, type Preset } from "./presets";
 import { useStudio } from "./store";
-import type { Plan, Room } from "./types";
+import type { ElementId, Plan, Room } from "./types";
 
 /** Downscales in the browser so uploads stay small and within the API's image limits. */
 async function toDataUrl(file: File, max = 1600): Promise<string> {
@@ -142,4 +144,59 @@ export function applyPreset(preset: Preset) {
 export function applyToAll(patch: Parameters<ReturnType<typeof st>["updateAll"]>[0]) {
   st().updateAll(patch);
   toast.success(t().appliedAll, { action: undoAction() });
+}
+
+/* ── elements ───────────────────────────────────────────────────────── */
+
+export const newItemId = () => `i${Math.random().toString(36).slice(2, 9)}`;
+
+/** Puts a new element into the selected room — or, with nothing selected, the room it most likely belongs in. */
+export function addElement(kind: ElementId) {
+  const { plan, selectedId, itemId, lang } = st();
+  if (!plan) return;
+  const room = targetRoom(plan, kind, selectedId, itemId);
+  if (!room) return;
+  st().addItems([{ id: newItemId(), kind, ...autoPlace(plan, kind, room) }]);
+  toast.success(ELEMENTS[kind].label[lang], { description: room.name, action: undoAction() });
+}
+
+/** Furnishes the selected room, or every room when none is selected. Rooms that already hold something are skipped. */
+export function furnishRooms() {
+  const { plan, selectedId, itemId } = st();
+  if (!plan) return;
+  const item = plan.items.find((i) => i.id === itemId);
+  const one = selectedId ?? (item && roomAt(plan, item)?.id);
+  const items = furnish(plan, one ? [one] : plan.rooms.map((r) => r.id), newItemId);
+  if (items.length === 0) {
+    toast(t().furnishNone);
+    return;
+  }
+  st().addItems(items);
+  // The whole set went in: nothing in particular is selected, and the room stays as it was.
+  st().set({ itemId: null, selectedId });
+  toast.success(t().furnished, { description: `${t().furnishedCount} ${items.length}`, action: undoAction() });
+}
+
+/** Turns the selected element by an eighth of a circle. */
+export function rotateItem(dir: 1 | -1) {
+  const { plan, itemId } = st();
+  const item = plan?.items.find((i) => i.id === itemId);
+  if (!item) return;
+  const rot = item.rot + (dir * Math.PI) / 4;
+  st().updateItem(item.id, { rot: Math.atan2(Math.sin(rot), Math.cos(rot)) });
+}
+
+export function duplicateItem() {
+  const { plan, itemId } = st();
+  const item = plan?.items.find((i) => i.id === itemId);
+  if (!plan || !item) return;
+  st().addItems([{ ...item, id: newItemId(), ...duplicatePose(plan, item) }]);
+}
+
+export function removeItem() {
+  const { plan, itemId, lang } = st();
+  const item = plan?.items.find((i) => i.id === itemId);
+  if (!item) return;
+  st().removeItem(item.id);
+  toast(`${t().removed}: ${ELEMENTS[item.kind].label[lang]}`, { action: undoAction() });
 }

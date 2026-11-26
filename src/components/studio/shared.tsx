@@ -2,7 +2,9 @@
 
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ELEMENTS } from "@/lib/elements";
 import { planBounds } from "@/lib/geometry";
+import { footprint } from "@/lib/placement";
 import type { Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +52,7 @@ export function FieldLabel({ children, aside }: { children: React.ReactNode; asi
   );
 }
 
-/** Flat 2D drawing of a plan: floors in their colours, walls in ink, openings cut out. */
+/** Flat 2D drawing of a plan: floors in their colours, walls in ink, openings cut out, furniture in outline. */
 export function PlanSvg({ plan, className, gap = "var(--card)" }: { plan: Plan; className?: string; gap?: string }) {
   const b = planBounds(plan);
   const pad = 0.3;
@@ -71,6 +73,25 @@ export function PlanSvg({ plan, className, gap = "var(--card)" }: { plan: Plan; 
           strokeLinejoin="miter"
         />
       ))}
+      {plan.items.map((item) => {
+        const def = ELEMENTS[item.kind];
+        // what hangs on a wall or from the ceiling isn't part of a floor plan
+        if (def.lift) return null;
+        return (
+          <polygon
+            key={item.id}
+            points={footprint(item, def.w, def.d)
+              .map((p) => `${p.x},${p.y}`)
+              .join(" ")}
+            fill="currentColor"
+            fillOpacity={0.1}
+            stroke="currentColor"
+            strokeOpacity={0.55}
+            strokeWidth={0.035}
+            strokeLinejoin="round"
+          />
+        );
+      })}
       {plan.openings.map((o) => (
         <g key={o.id}>
           <line x1={o.a.x} y1={o.a.y} x2={o.b.x} y2={o.b.y} stroke={gap} strokeWidth={0.2} />

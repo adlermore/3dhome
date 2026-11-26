@@ -1,5 +1,6 @@
 import type { Lang } from "./i18n";
 import { normalizePlan } from "./normalize";
+import { furnish } from "./placement";
 import type { Plan, Pt } from "./types";
 
 const rect = (x0: number, y0: number, x1: number, y1: number): Pt[] => [
@@ -21,7 +22,7 @@ const NAMES = {
 
 export function demoPlan(lang: Lang): Plan {
   const n = NAMES[lang];
-  return normalizePlan(
+  const plan = normalizePlan(
     {
       ceilingHeight: 2.7,
       rooms: [
@@ -45,4 +46,12 @@ export function demoPlan(lang: Lang): Plan {
     },
     lang,
   );
+  // The demo comes furnished, to show what the rooms can hold.
+  let next = 0;
+  plan.items = furnish(
+    plan,
+    plan.rooms.map((r) => r.id),
+    () => `d${++next}`,
+  );
+  return plan;
 }

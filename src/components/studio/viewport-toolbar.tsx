@@ -115,6 +115,9 @@ export function ViewportToolbar() {
                 [t.rotate, "R"],
                 [t.resetView, "F"],
                 [t.deselect, "Esc"],
+                [t.helpMove, t.mouseDrag],
+                [t.helpRotateItem, "Q / E"],
+                [t.helpRemoveItem, "Del"],
               ].map(([what, key]) => (
                 <div key={what} className="contents">
                   <dt className="truncate">{what}</dt>
