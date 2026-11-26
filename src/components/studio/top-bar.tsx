@@ -39,7 +39,7 @@ export function TopBar() {
   const undo = useStudio((s) => s.undo);
   const redo = useStudio((s) => s.redo);
   const set = useStudio((s) => s.set);
-  const { theme = "system", setTheme } = useTheme();
+  const { theme = "light", setTheme } = useTheme();
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1.5 border-b bg-background px-3">
